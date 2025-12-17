@@ -1,0 +1,61 @@
+[package]
+name = "mdtoc-gen"
+version = "0.1.0"
+edition = "2021"
+authors = ["mdtoc contributors"]
+description = "A fast and flexible Rust CLI tool for generating and updating table of contents in Markdown files"
+license = "MIT"
+repository = "https://github.com/yourusername/mdtoc-gen"
+
+[[bin]]
+name = "mdtoc"
+path = "src/main.rs"
+
+[lib]
+name = "mdtoc_gen"
+path = "src/lib.rs"
+
+[dependencies]
+# CLI
+clap = { version = "4.5", features = ["derive"] }
+clap_complete = "4.5"
+
+# Markdown parsing
+pulldown-cmark = "0.11"
+comrak = "0.24"
+
+# Parsing
+regex = "1.10"
+lazy_static = "1.4"
+
+# File operations
+walkdir = "2.5"
+globset = "0.4"
+ignore = "0.4"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+serde_yaml = "0.9"
+
+# Unicode
+unicode-segmentation = "1.11"
+unicode-normalization = "0.1"
+deunicode = "1.6"
+
+# Parallel processing
+rayon = "1.10"
+
+# Error handling
+thiserror = "2.0.17"
+anyhow = "1.0"
+
+# Terminal UI
+colored = "2.1"
+indicatif = "0.17"
+
+[dev-dependencies]
+tempfile = "3.10"
+assert_cmd = "2.0"
+predicates = "3.1"
+pretty_assertions = "1.4"

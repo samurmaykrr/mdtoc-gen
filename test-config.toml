@@ -1,0 +1,26 @@
+[toc]
+style = "github"
+ordered = false
+indent = "  "
+max_depth = 6
+min_depth = 1
+
+[markers]
+start = "<!-- TOC -->"
+end = "<!-- /TOC -->"
+
+[exclusions]
+exclude_text = []
+exclude_dirs = [
+    "node_modules",
+    "target",
+    ".git",
+    "dist",
+    "build",
+]
+
+[batch]
+include = [
+    "**/*.md",
+    "**/*.markdown",
+]
