@@ -120,6 +120,66 @@ impl TocGenerator {
 
     /// Generates a TOC from the provided headers.
     ///
+    /// # Flow Diagram
+    /// ```text
+    /// ┌─────────────────────────────────────────────────────────────────┐
+    /// │                    TOC Generation Flow                          │
+    /// └─────────────────────────────────────────────────────────────────┘
+    ///
+    ///   Input: Vec<Header>
+    ///     │
+    ///     ▼
+    ///   ┌───────────────────────────────┐
+    ///   │ For each header:              │
+    ///   │  1. Check depth filter        │◀───────┐
+    ///   │     (min_depth ≤ level ≤      │        │
+    ///   │      max_depth)                │        │
+    ///   └──────────┬────────────────────┘        │
+    ///              │                              │
+    ///              ▼                              │
+    ///         ┌────────┐                          │
+    ///         │Filter? │─ No ────────────────────┘ (Skip header)
+    ///         └────┬───┘
+    ///              │ Yes
+    ///              ▼
+    ///   ┌───────────────────────────────┐
+    ///   │ Calculate indentation:        │
+    ///   │  indent_level =                │
+    ///   │    level - min_depth           │
+    ///   │  indent =                      │
+    ///   │    indent_str × indent_level   │
+    ///   └──────────┬────────────────────┘
+    ///              │
+    ///              ▼
+    ///   ┌───────────────────────────────┐
+    ///   │ Choose bullet marker:         │
+    ///   │  ordered ? "1." : "-"         │
+    ///   └──────────┬────────────────────┘
+    ///              │
+    ///              ▼
+    ///   ┌───────────────────────────────┐
+    ///   │ Format link:                  │
+    ///   │  [text](#slug)                │
+    ///   └──────────┬────────────────────┘
+    ///              │
+    ///              ▼
+    ///   ┌───────────────────────────────┐
+    ///   │ Build line:                   │
+    ///   │  "{indent}{bullet} {link}\n"  │
+    ///   └──────────┬────────────────────┘
+    ///              │
+    ///              ▼
+    ///   Append to output string
+    ///
+    ///   Output: Formatted TOC string
+    ///
+    /// Example output structure:
+    ///   - [H1](#h1)               ← level 1, no indent
+    ///     - [H2](#h2)             ← level 2, 2 spaces
+    ///       - [H3](#h3)           ← level 3, 4 spaces
+    ///     - [H2-2](#h2-2)         ← level 2, 2 spaces
+    /// ```
+    ///
     /// # Arguments
     /// * `headers` - The headers to include in the TOC
     ///

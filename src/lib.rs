@@ -2,6 +2,50 @@
 //!
 //! A fast and flexible Rust library for generating and updating table of contents in Markdown files.
 //!
+//! ## Architecture Overview
+//!
+//! ```text
+//!                          ┌──────────────────────────────────────┐
+//!                          │         User Interface               │
+//!                          │  (CLI Commands / Library API)        │
+//!                          └────────────┬─────────────────────────┘
+//!                                       │
+//!                                       ▼
+//!                          ┌──────────────────────────────────────┐
+//!                          │      FileProcessor                   │
+//!                          │  - Orchestrates workflow             │
+//!                          │  - Handles file I/O                  │
+//!                          │  - Applies configuration             │
+//!                          └────────────┬─────────────────────────┘
+//!                                       │
+//!              ┌────────────────────────┼────────────────────────┐
+//!              │                        │                        │
+//!              ▼                        ▼                        ▼
+//!   ┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
+//!   │ HeaderExtractor  │    │  TocGenerator    │    │   TocUpdater     │
+//!   │  (parser)        │    │  (generator)     │    │   (updater)      │
+//!   ├──────────────────┤    ├──────────────────┤    ├──────────────────┤
+//!   │ • Parse markdown │    │ • Format entries │    │ • Find markers   │
+//!   │ • Extract headers│───▶│ • Apply styles   │───▶│ • Replace TOC    │
+//!   │ • Filter by      │    │ • Handle nesting │    │ • Insert new TOC │
+//!   │   depth/patterns │    │ • Add markers    │    │ • Preserve text  │
+//!   └────────┬─────────┘    └──────────────────┘    └──────────────────┘
+//!            │
+//!            │ uses
+//!            ▼
+//!   ┌──────────────────┐
+//!   │  Slug Generator  │
+//!   │    (utils)       │
+//!   ├──────────────────┤
+//!   │ • Clean markdown │
+//!   │ • Normalize text │
+//!   │ • Handle dupes   │
+//!   └──────────────────┘
+//!
+//!   Data Flow:
+//!   Markdown Text → Headers → TOC String → Updated Markdown
+//! ```
+//!
 //! ## Features
 //!
 //! - **Header Parsing**: Support for CommonMark and GitHub Flavored Markdown

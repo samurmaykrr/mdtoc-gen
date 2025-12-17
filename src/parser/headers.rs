@@ -59,6 +59,94 @@ impl HeaderExtractor {
 
     /// Extracts headers from markdown text.
     ///
+    /// # Parsing Flow Diagram
+    /// ```text
+    /// ┌─────────────────────────────────────────────────────────────────┐
+    /// │               Header Extraction State Machine                    │
+    /// └─────────────────────────────────────────────────────────────────┘
+    ///
+    ///   Input: Markdown string
+    ///     │
+    ///     ▼
+    ///   ┌────────────────────────┐
+    ///   │ pulldown_cmark Parser  │
+    ///   │ (generates Events)     │
+    ///   └────────────┬───────────┘
+    ///                │
+    ///                ▼
+    ///   ┌─────────────────────────────────────────────────────────────┐
+    ///   │                    Event Stream Processing                   │
+    ///   │                                                              │
+    ///   │  State Variables:                                            │
+    ///   │    • in_heading: bool       (are we inside a heading?)      │
+    ///   │    • current_level: usize   (H1=1, H2=2, ..., H6=6)        │
+    ///   │    • current_text: String   (accumulating header text)      │
+    ///   │    • line_number: usize     (track position in document)    │
+    ///   └─────────────────────────────────────────────────────────────┘
+    ///                │
+    ///                ▼
+    ///   ┌───────────────────────────────────────────────────────────────┐
+    ///   │  Event: Start(Heading)                                        │
+    ///   │    in_heading = true                                          │
+    ///   │    current_level = heading level (1-6)                        │
+    ///   │    current_text.clear()                                       │
+    ///   └───────────────┬───────────────────────────────────────────────┘
+    ///                   │
+    ///                   ▼
+    ///   ┌───────────────────────────────────────────────────────────────┐
+    ///   │  Event: Text | Code (while in_heading)                        │
+    ///   │    current_text += text/code                                  │
+    ///   │    (accumulate all content within heading)                    │
+    ///   └───────────────┬───────────────────────────────────────────────┘
+    ///                   │
+    ///                   ▼
+    ///   ┌───────────────────────────────────────────────────────────────┐
+    ///   │  Event: End(Heading)                                          │
+    ///   │    ┌──────────────────────────────────────────────┐           │
+    ///   │    │ 1. Check: level ≤ max_depth?                │           │
+    ///   │    │     ↓ No → Skip                              │           │
+    ///   │    │     ↓ Yes                                    │           │
+    ///   │    │ 2. Check: matches exclusion pattern?        │           │
+    ///   │    │     ↓ Yes → Skip                             │           │
+    ///   │    │     ↓ No                                     │           │
+    ///   │    │ 3. Generate slug from current_text          │           │
+    ///   │    │ 4. Create Header {                          │           │
+    ///   │    │      level, text, slug, line_number         │           │
+    ///   │    │    }                                         │           │
+    ///   │    │ 5. Add to headers vector                    │           │
+    ///   │    └──────────────────────────────────────────────┘           │
+    ///   │    in_heading = false                                         │
+    ///   └───────────────┬───────────────────────────────────────────────┘
+    ///                   │
+    ///                   ▼
+    ///   ┌───────────────────────────────────────────────────────────────┐
+    ///   │  All events processed                                         │
+    ///   └───────────────┬───────────────────────────────────────────────┘
+    ///                   │
+    ///                   ▼
+    ///   ┌───────────────────────────────────────────────────────────────┐
+    ///   │  handle_duplicates(headers)                                   │
+    ///   │  ┌─────────────────────────────────────────────────┐          │
+    ///   │  │  Track slug counts in HashMap                   │          │
+    ///   │  │  For each header:                               │          │
+    ///   │  │    if slug seen before:                         │          │
+    ///   │  │      slug = "{slug}-{count}"                    │          │
+    ///   │  │    count++                                      │          │
+    ///   │  └─────────────────────────────────────────────────┘          │
+    ///   └───────────────┬───────────────────────────────────────────────┘
+    ///                   │
+    ///                   ▼
+    ///   Output: Vec<Header> with unique slugs
+    ///
+    /// Example:
+    ///   Input:    "# Intro\n## Setup\n## Setup\n"
+    ///   Output:   [
+    ///               Header{level:1, text:"Intro", slug:"intro", line:1},
+    ///               Header{level:2, text:"Setup", slug:"setup", line:2},
+    ///               Header{level:2, text:"Setup", slug:"setup-1", line:3}
+    ///             ]
+    /// ```
+    ///
     /// This method:
     /// 1. Parses the markdown using pulldown-cmark
     /// 2. Extracts headers up to max_depth
